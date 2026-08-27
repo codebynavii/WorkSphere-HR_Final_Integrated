@@ -140,6 +140,13 @@ Run the backend:
 python manage.py runserver
 ```
 
+Run the automated test suite (46 tests covering auth, role-based access, attendance business
+rules, leave approval workflow, department protections, announcements, notifications, and
+dashboard/report permissions):
+```bash
+python manage.py test
+```
+
 The API is served at `http://localhost:8000/api/`, and the Django admin at `/admin/`.
 
 ## Frontend Setup
@@ -233,20 +240,31 @@ and `notifications`.
 
 The application was run end-to-end (not just compiled) before being marked complete:
 
+- **46 automated Django tests** (`python manage.py test`) covering auth (login, inactive-user
+  lockout, change password), role-based employee visibility and IDOR protection, attendance
+  business rules (duplicate check-in, check-out-before-check-in, working-hours calculation),
+  leave rules (date validation, overlap detection, manager-scoped approval), department
+  protected-delete behavior, announcement notification fan-out and soft-delete, notification
+  ownership, and dashboard/report role gating — all green
 - Django `check`, `makemigrations`, and `migrate` run clean against MySQL
 - Demo data seeded and verified via direct MySQL queries
-- API smoke-tested with real HTTP requests: login for all 3 roles, dashboards, employee CRUD,
-  leave apply/approve/reject with overlap and date validation, attendance check-in/out with
-  duplicate-check-in prevention, role-based 403s, and IDOR checks (employees cannot see each
-  other's records)
+- API smoke-tested with real HTTP requests against a running server: login for all 3 roles,
+  dashboards, employee CRUD, leave apply/approve/reject, attendance check-in/out, role-based
+  403s
 - Frontend built with `vite build` (no errors) and driven with a headless browser through the
-  Admin, Manager, and Employee flows — login, dashboards, employee list/create, departments,
-  attendance, leave requests, reports, announcements, notifications, and profile/change-password
-  — with zero console errors and zero failed HTTP responses
-- A real "Add Employee" submission was verified end-to-end: UI form → API → row confirmed in
-  MySQL directly
-- Logout was verified to clear tokens and block access to protected routes
-- Mobile viewport (375px) checked for layout and confirmed free of horizontal overflow
+  Admin, Manager, and Employee flows — login, dashboards, employee list/create/edit/view/
+  deactivate, department & designation CRUD, attendance (check-in/out and admin corrections),
+  leave requests (apply/approve/reject/cancel), reports, announcements (create/delete),
+  notifications (mark read), settings, and profile/change-password — with zero console errors
+  and zero failed HTTP responses across every run
+- Real form submissions were verified end-to-end (UI → API → row confirmed in MySQL directly),
+  including employee create/edit and the full forgot-password → email link → reset → login
+  with new password loop
+- Logout was verified to clear tokens and block access to protected routes; cross-role access
+  (e.g. an Employee visiting an Admin-only URL) was verified to redirect to `/unauthorized`
+- Mobile viewport (375px) checked for layout and confirmed free of horizontal overflow (a real
+  bug was found here — a transformed off-canvas sidebar was widening the document's scrollable
+  area — and fixed with `overflow-x: hidden` on `html, body`)
 
 ## Known Limitations
 
