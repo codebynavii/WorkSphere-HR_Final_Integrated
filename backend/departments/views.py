@@ -1,4 +1,4 @@
-from django.db.models import ProtectedError
+from django.db.models import Count, ProtectedError, Q
 from rest_framework import filters, status, viewsets
 from rest_framework.response import Response
 
@@ -24,7 +24,9 @@ class ProtectedDestroyMixin:
 
 
 class DepartmentViewSet(ProtectedDestroyMixin, viewsets.ModelViewSet):
-    queryset = Department.objects.all()
+    queryset = Department.objects.annotate(
+        active_employee_count=Count('employees', filter=Q(employees__status='ACTIVE'))
+    ).order_by('name')
     serializer_class = DepartmentSerializer
     permission_classes = [IsAdminOrReadOnly]
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]

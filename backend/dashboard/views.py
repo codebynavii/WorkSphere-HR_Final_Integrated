@@ -1,5 +1,7 @@
+from collections import defaultdict
 from datetime import timedelta
 
+from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -30,20 +32,34 @@ class AdminDashboardView(APIView):
         ).count()
         pending_leave_requests = LeaveRequest.objects.filter(status=LeaveRequest.Status.PENDING).count()
 
-        department_distribution = [
-            {'department': d.name, 'count': d.employees.filter(status=Employee.Status.ACTIVE).count()}
-            for d in Department.objects.filter(is_active=True)
-        ]
+        department_distribution = list(
+            Department.objects.filter(is_active=True)
+            .annotate(count=Count('employees', filter=Q(employees__status=Employee.Status.ACTIVE)))
+            .order_by('name')
+            .values('name', 'count')
+        )
+        for row in department_distribution:
+            row['department'] = row.pop('name')
+
+        trend_start = today - timedelta(days=6)
+        trend_counts = defaultdict(lambda: defaultdict(int))
+        for row in (
+            Attendance.objects.filter(date__gte=trend_start, date__lte=today)
+            .values('date', 'status')
+            .annotate(count=Count('id'))
+        ):
+            trend_counts[row['date']][row['status']] = row['count']
 
         attendance_trend = []
         for i in range(6, -1, -1):
             day = today - timedelta(days=i)
+            day_counts = trend_counts[day]
             attendance_trend.append({
                 'date': day.isoformat(),
-                'present': Attendance.objects.filter(date=day, status=Attendance.Status.PRESENT).count(),
-                'absent': Attendance.objects.filter(date=day, status=Attendance.Status.ABSENT).count(),
-                'half_day': Attendance.objects.filter(date=day, status=Attendance.Status.HALF_DAY).count(),
-                'leave': Attendance.objects.filter(date=day, status=Attendance.Status.LEAVE).count(),
+                'present': day_counts[Attendance.Status.PRESENT],
+                'absent': day_counts[Attendance.Status.ABSENT],
+                'half_day': day_counts[Attendance.Status.HALF_DAY],
+                'leave': day_counts[Attendance.Status.LEAVE],
             })
 
         recent_employees = Employee.objects.select_related('department', 'designation').order_by('-created_at')[:5]

@@ -41,6 +41,23 @@ class DepartmentTests(APITestCase):
         self.assertFalse(response.data['success'])
         self.assertTrue(Department.objects.filter(pk=self.department.id).exists())
 
+    def test_employee_count_reflects_only_active_employees(self):
+        designation = Designation.objects.create(name='Paralegal')
+        Employee.objects.create(
+            employee_id='T-DEPT-ACTIVE', first_name='Active', last_name='One', email='active1@worksphere.com',
+            joining_date=date(2023, 1, 1), department=self.department, designation=designation,
+            status=Employee.Status.ACTIVE,
+        )
+        Employee.objects.create(
+            employee_id='T-DEPT-INACTIVE', first_name='Inactive', last_name='One', email='inactive1@worksphere.com',
+            joining_date=date(2023, 1, 1), department=self.department, designation=designation,
+            status=Employee.Status.INACTIVE,
+        )
+        self.client.force_authenticate(user=self.admin_user)
+        response = self.client.get('/api/departments/')
+        legal = next(row for row in response.data['results'] if row['name'] == 'Legal')
+        self.assertEqual(legal['employee_count'], 1)
+
     def test_deleting_unused_department_succeeds(self):
         unused = Department.objects.create(name='Temporary')
         self.client.force_authenticate(user=self.admin_user)
