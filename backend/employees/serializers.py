@@ -2,7 +2,6 @@ from django.db import transaction
 from rest_framework import serializers
 
 from accounts.models import User
-from departments.models import Department, Designation
 
 from .models import Employee
 
