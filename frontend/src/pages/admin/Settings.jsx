@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import PageHeader from '../../components/PageHeader';
 import { useToast } from '../../context/ToastContext';
 
@@ -7,12 +7,10 @@ const DEFAULTS = { orgName: 'WorkSphere HR', orgEmail: 'hr@worksphere.com', work
 
 export default function AdminSettings() {
   const toast = useToast();
-  const [form, setForm] = useState(DEFAULTS);
-
-  useEffect(() => {
+  const [form, setForm] = useState(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) setForm(JSON.parse(saved));
-  }, []);
+    return saved ? JSON.parse(saved) : DEFAULTS;
+  });
 
   const handleSave = (e) => {
     e.preventDefault();

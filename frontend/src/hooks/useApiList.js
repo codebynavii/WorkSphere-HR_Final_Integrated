@@ -8,6 +8,7 @@ export function useApiList(fetchFn, params, deps = []) {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const paramsKey = JSON.stringify(params);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -29,7 +30,7 @@ export function useApiList(fetchFn, params, deps = []) {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, JSON.stringify(params), ...deps]);
+  }, [page, paramsKey, ...deps]);
 
   useEffect(() => {
     load();
@@ -37,7 +38,7 @@ export function useApiList(fetchFn, params, deps = []) {
 
   useEffect(() => {
     setPage(1);
-  }, [JSON.stringify(params)]);
+  }, [paramsKey]);
 
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
 

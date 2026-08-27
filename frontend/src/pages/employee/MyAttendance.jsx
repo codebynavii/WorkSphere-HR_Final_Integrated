@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import PageHeader from '../../components/PageHeader';
 import DataTable from '../../components/DataTable';
 import StatusBadge from '../../components/StatusBadge';
@@ -10,14 +10,10 @@ import { extractErrorMessage } from '../../services/api';
 export default function MyAttendance() {
   const toast = useToast();
   const { rows, page, setPage, totalPages, loading, reload } = useApiList(attendanceService.my, {});
-  const [today, setToday] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const record = rows.find((r) => r.date === todayStr);
-    setToday(record || null);
-  }, [rows]);
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const today = rows.find((r) => r.date === todayStr) || null;
 
   const handleCheckIn = async () => {
     setBusy(true);
