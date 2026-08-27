@@ -1,11 +1,24 @@
+import io
 from datetime import date
 
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from accounts.models import User
 from departments.models import Department, Designation
 from employees.models import Employee
+
+
+def make_image_file(name='photo.png', size_bytes=None, dimensions=(4, 4), image_format='PNG'):
+    """Build a real, Pillow-readable in-memory image so ImageField validation exercises real decoding."""
+    buffer = io.BytesIO()
+    Image.new('RGB', dimensions, color='red').save(buffer, format=image_format)
+    content = buffer.getvalue()
+    if size_bytes and len(content) < size_bytes:
+        content += b'\x00' * (size_bytes - len(content))  # pad an oversized PNG past the size limit
+    return SimpleUploadedFile(name, content, content_type=f'image/{image_format.lower()}')
 
 
 class EmployeeAccessTests(APITestCase):
@@ -78,6 +91,37 @@ class EmployeeAccessTests(APITestCase):
         })
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertTrue(User.objects.filter(email='newhire@worksphere.com').exists())
+
+    def test_profile_photo_upload_accepts_valid_small_image(self):
+        self.client.force_authenticate(user=self.admin_user)
+        response = self.client.post('/api/employees/', {
+            'employee_id': 'T-EMP-PH1', 'first_name': 'Photo', 'last_name': 'Ok', 'email': 'photo.ok@worksphere.com',
+            'joining_date': '2024-01-01', 'department': self.department.id, 'designation': self.designation.id,
+            'profile_photo': make_image_file(),
+        }, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+    def test_profile_photo_upload_rejects_oversized_file(self):
+        self.client.force_authenticate(user=self.admin_user)
+        oversized = make_image_file(size_bytes=4 * 1024 * 1024)  # 4MB > 3MB limit
+        response = self.client.post('/api/employees/', {
+            'employee_id': 'T-EMP-PH2', 'first_name': 'Photo', 'last_name': 'TooBig', 'email': 'photo.big@worksphere.com',
+            'joining_date': '2024-01-01', 'department': self.department.id, 'designation': self.designation.id,
+            'profile_photo': oversized,
+        }, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('profile_photo', response.data['errors'])
+
+    def test_profile_photo_upload_rejects_disallowed_extension(self):
+        self.client.force_authenticate(user=self.admin_user)
+        bad_file = SimpleUploadedFile('malicious.exe', b'not-an-image', content_type='application/octet-stream')
+        response = self.client.post('/api/employees/', {
+            'employee_id': 'T-EMP-PH3', 'first_name': 'Photo', 'last_name': 'BadExt', 'email': 'photo.badext@worksphere.com',
+            'joining_date': '2024-01-01', 'department': self.department.id, 'designation': self.designation.id,
+            'profile_photo': bad_file,
+        }, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('profile_photo', response.data['errors'])
 
     def test_deactivating_employee_disables_login(self):
         self.client.force_authenticate(user=self.admin_user)

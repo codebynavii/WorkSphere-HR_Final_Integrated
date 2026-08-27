@@ -246,12 +246,12 @@ and `notifications`.
 
 The application was run end-to-end (not just compiled) before being marked complete:
 
-- **46 automated Django tests** (`python manage.py test`) covering auth (login, inactive-user
+- **49 automated Django tests** (`python manage.py test`) covering auth (login, inactive-user
   lockout, change password), role-based employee visibility and IDOR protection, attendance
   business rules (duplicate check-in, check-out-before-check-in, working-hours calculation),
   leave rules (date validation, overlap detection, manager-scoped approval), department
   protected-delete behavior, announcement notification fan-out and soft-delete, notification
-  ownership, and dashboard/report role gating — all green
+  ownership, dashboard/report role gating, and profile-photo upload validation — all green
 - **42 automated frontend tests** (`npm test`, Vitest + React Testing Library) covering the
   auth context (token persistence, session-expiry handling), `ProtectedRoute` role guards, the
   login form's validation and submit flow, the reusable `DataTable`/pagination component, the
@@ -277,6 +277,9 @@ The application was run end-to-end (not just compiled) before being marked compl
   IDOR-safe pattern used for cross-employee record access, so no route ever leaks whether an
   out-of-scope record exists
 - The Django admin panel (`/admin/`) was verified to accept the demo admin login
+- Profile photo upload validation was found to be frontend-only and fixed: the backend now
+  independently rejects oversized files (>3MB) and disallowed extensions via model validators,
+  verified against the live running server with a real 4MB PNG (not just the test database)
 - Mobile viewport (375px) checked for layout and confirmed free of horizontal overflow (a real
   bug was found here — a transformed off-canvas sidebar was widening the document's scrollable
   area — and fixed with `overflow-x: hidden` on `html, body`)

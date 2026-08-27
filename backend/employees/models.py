@@ -1,11 +1,20 @@
+from django.core.validators import FileExtensionValidator
 from django.db import models
 
 from accounts.models import User
 from departments.models import Department, Designation
 
+MAX_PROFILE_PHOTO_SIZE = 3 * 1024 * 1024  # 3MB, matches the frontend's upload limit
+
 
 def profile_photo_path(instance, filename):
     return f'profile_photos/{instance.employee_id}/{filename}'
+
+
+def validate_profile_photo_size(file):
+    from django.core.exceptions import ValidationError
+    if file.size > MAX_PROFILE_PHOTO_SIZE:
+        raise ValidationError('Image must be smaller than 3MB.')
 
 
 class Employee(models.Model):
@@ -39,7 +48,13 @@ class Employee(models.Model):
     manager = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='team_members')
     address = models.CharField(max_length=255, blank=True)
     city = models.CharField(max_length=100, blank=True)
-    profile_photo = models.ImageField(upload_to=profile_photo_path, null=True, blank=True)
+    profile_photo = models.ImageField(
+        upload_to=profile_photo_path, null=True, blank=True,
+        validators=[
+            FileExtensionValidator(allowed_extensions=['jpg', 'jpeg', 'png']),
+            validate_profile_photo_size,
+        ],
+    )
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
