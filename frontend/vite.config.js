@@ -3,7 +3,7 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: '/WorkSphere-HR_Final_Integrated/',
+  base: process.env.VITE_BASE_PATH || '/WorkSphere-HR_Final_Integrated/',
   plugins: [react()],
   build: {
     rolldownOptions: {
