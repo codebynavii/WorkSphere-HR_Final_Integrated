@@ -159,6 +159,12 @@ npm run dev
 
 The app runs at `http://localhost:5173`.
 
+Run the automated frontend test suite (42 tests covering auth context, protected-route
+role guards, the login form, the reusable data table/pagination, and the API list hook):
+```bash
+npm test
+```
+
 ## Demo Credentials
 
 > Development/demo accounts only — do not use these in production.
@@ -246,22 +252,31 @@ The application was run end-to-end (not just compiled) before being marked compl
   leave rules (date validation, overlap detection, manager-scoped approval), department
   protected-delete behavior, announcement notification fan-out and soft-delete, notification
   ownership, and dashboard/report role gating — all green
+- **42 automated frontend tests** (`npm test`, Vitest + React Testing Library) covering the
+  auth context (token persistence, session-expiry handling), `ProtectedRoute` role guards, the
+  login form's validation and submit flow, the reusable `DataTable`/pagination component, the
+  `useApiList` data-fetching hook, and token storage's remember-me behavior — all green
 - Django `check`, `makemigrations`, and `migrate` run clean against MySQL
 - Demo data seeded and verified via direct MySQL queries
 - API smoke-tested with real HTTP requests against a running server: login for all 3 roles,
   dashboards, employee CRUD, leave apply/approve/reject, attendance check-in/out, role-based
   403s
-- Frontend built with `vite build` (no errors) and driven with a headless browser through the
-  Admin, Manager, and Employee flows — login, dashboards, employee list/create/edit/view/
-  deactivate, department & designation CRUD, attendance (check-in/out and admin corrections),
-  leave requests (apply/approve/reject/cancel), reports, announcements (create/delete),
-  notifications (mark read), settings, and profile/change-password — with zero console errors
-  and zero failed HTTP responses across every run
+- Frontend built with `vite build` (no errors, code-split into vendor/app chunks under the
+  500KB warning threshold) and driven with a headless browser through the Admin, Manager, and
+  Employee flows — login, dashboards, employee list/create/edit/view/deactivate/photo-upload,
+  department & designation CRUD, attendance (check-in/out and admin corrections), leave
+  requests (apply/approve/reject/cancel), reports, announcements (create/delete), notifications
+  (mark read), settings, profile/change-password, manager team drill-down, and cross-role
+  access guards — with zero console errors and zero failed HTTP responses across every run
 - Real form submissions were verified end-to-end (UI → API → row confirmed in MySQL directly),
-  including employee create/edit and the full forgot-password → email link → reset → login
-  with new password loop
+  including employee create/edit, a profile photo upload rendering back on the detail page, and
+  the full forgot-password → email link → reset → login with new password loop
 - Logout was verified to clear tokens and block access to protected routes; cross-role access
-  (e.g. an Employee visiting an Admin-only URL) was verified to redirect to `/unauthorized`
+  (e.g. an Employee visiting an Admin-only URL) was verified to redirect to `/unauthorized`, and
+  a manager acting on a leave request outside their team correctly gets 404 (not 403) - the same
+  IDOR-safe pattern used for cross-employee record access, so no route ever leaks whether an
+  out-of-scope record exists
+- The Django admin panel (`/admin/`) was verified to accept the demo admin login
 - Mobile viewport (375px) checked for layout and confirmed free of horizontal overflow (a real
   bug was found here — a transformed off-canvas sidebar was widening the document's scrollable
   area — and fixed with `overflow-x: hidden` on `html, body`)
